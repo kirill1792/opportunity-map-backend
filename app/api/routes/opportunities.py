@@ -39,13 +39,13 @@ def get_opportunity_or_404(
     if opportunity is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Opportunity не найдена",
+            detail="Opportunity not found",
         )
 
     if not include_inactive and not opportunity.is_active:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
-            detail="Opportunity не найдена",
+            detail="Opportunity not found",
         )
 
     return opportunity
@@ -281,7 +281,7 @@ def update_opportunity(
     ):
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
-            detail="end_date не может быть раньше start_date",
+            detail="end_date cannot be earlier than start_date",
         )
 
     for field_name, value in update_data.items():

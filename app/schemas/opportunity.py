@@ -59,7 +59,7 @@ class OpportunityBase(BaseModel):
     estimated_effort: int | None = Field(
         default=None,
         ge=0,
-        description="Ожидаемая нагрузка в часах в неделю",
+        description="Estimated workload in hours per week",
     )
 
     eligibility: str | None = None
@@ -85,7 +85,7 @@ class OpportunityBase(BaseModel):
             and self.end_date < self.start_date
         ):
             raise ValueError(
-                "end_date не может быть раньше start_date"
+                "end_date cannot be earlier than start_date"
             )
 
         return self
