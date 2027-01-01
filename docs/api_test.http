@@ -1,64 +1,41 @@
-### Health check
-GET http://127.0.0.1:8000/health
+@api = http://127.0.0.1:8000
+@token = replace_with_access_token
 
+### Проверка сервера
+GET {{api}}/health
 
-### Register profile
-POST http://127.0.0.1:8000/dev/auth/register-profile
+### Регистрация тестового студента
+POST {{api}}/auth/register
 Content-Type: application/json
 
 {
-  "name": "Kirill",
-  "university": "HSE University",
-  "year_of_study": 1,
-  "degree_direction": "Applied Mathematics",
-  "interests": ["machine_learning", "data_science", "algorithms"],
-  "skills": [
-    {
-      "skill": "python",
-      "level": "intermediate"
-    },
-    {
-      "skill": "sql",
-      "level": "beginner"
-    }
-  ],
-  "preferred_formats": ["online", "hybrid"],
-  "available_hours_per_week": 8,
-  "goals": ["find_internship", "build_portfolio"],
-  "experience_level": "beginner",
-  "portfolio_links": ["https://github.com/kirill1792"]
+  "username": "demo_student",
+  "password": "ExampleOnly123",
+  "profile": {
+    "name": "Student",
+    "year_of_study": 2,
+    "degree_direction": "Applied Mathematics",
+    "experience_level": "beginner",
+    "available_hours_per_week": 12,
+    "interests": ["data_science"],
+    "skills": [{"skill": "python", "level": "intermediate"}]
+  }
 }
 
-
-### Login by ID
-POST http://127.0.0.1:8000/dev/auth/login-by-id
+### Вход. Скопируйте access_token в переменную token локально
+POST {{api}}/auth/login
 Content-Type: application/json
 
-{
-  "user_id": 1
-}
+{"username": "demo_student", "password": "ExampleOnly123"}
 
+### Учётная запись
+GET {{api}}/auth/me
+Authorization: Bearer {{token}}
 
-### Get my profile
-GET http://127.0.0.1:8000/profile/me
-X-Dev-User-Id: 1
+### Профиль
+GET {{api}}/profile/me
+Authorization: Bearer {{token}}
 
-
-### Update my profile
-PUT http://127.0.0.1:8000/profile/me
-Content-Type: application/json
-X-Dev-User-Id: 1
-
-{
-  "name": "Kirill",
-  "year_of_study": 1,
-  "degree_direction": "Applied Data Analysis",
-  "university": "HSE",
-  "experience_level": "intermediate",
-  "available_hours_per_week": 12
-}
-
-
-### Wrong user ID
-GET http://127.0.0.1:8000/profile/me
-X-Dev-User-Id: 999
+### Завершение всех сессий
+POST {{api}}/auth/logout
+Authorization: Bearer {{token}}
