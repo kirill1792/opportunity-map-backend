@@ -1,122 +1,110 @@
-# Opportunity Map — Backend
+# Opportunity Map — сервер
 
-FastAPI backend for a student opportunity catalog and explainable recommendations.
-The API stores profiles and opportunities in PostgreSQL and calculates personalized
-match scores, skill gaps, deadlines, and suggested next steps.
+FastAPI, SQLAlchemy, PostgreSQL 16, Alembic. [Клиент React](https://github.com/kirill1792/opportunity-map-frontend).
 
-Frontend: [opportunity-map-frontend](https://github.com/kirill1792/opportunity-map-frontend).
+## Локальный запуск на macOS или Linux
 
-## Local setup
-
-Requirements: Python 3.13 (the project's development version), Git, Docker with
-the Docker Compose plugin, and a free local port 5432 for PostgreSQL.
-Run the commands below from the backend repository root.
+Нужны Git, Python 3.12 или 3.13 и Docker Compose. Выполняйте команды в корне
+репозитория сервера. Для существующей установки остановите API, сохраните
+резервную копию БД и используйте прежние .env и виртуальное окружение.
 
 ```bash
 git clone https://github.com/kirill1792/opportunity-map-backend.git
 cd opportunity-map-backend
-
-# Only create .env if it does not already exist.
-cp .env.example .env
-docker compose up -d postgres
-docker compose exec postgres pg_isready -U opportunity_user -d opportunity_map
-
-python3.13 -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+test -f .env || cp .env.example .env
+grep -q '^JWT_SECRET=' .env || python -c 'import secrets; print("\nJWT_SECRET=" + secrets.token_urlsafe(48))' >> .env
+docker compose up -d postgres
+docker compose exec postgres pg_isready -U opportunity_user -d opportunity_map
+```
+
+Дождитесь сообщения accepting connections. Если PostgreSQL уже работает отдельно,
+пропустите команды Docker и проверьте DATABASE_URL в .env. Для миграций и API
+используется одна и та же база. Ключ JWT должен быть случайным, длиной от 32
+символов. Храните его только в локальном .env. Смена ключа завершает все сессии.
+
+### Пустая база или база под управлением Alembic
+
+```bash
+python -m alembic upgrade head
+```
+
+### Переход со старой версии с входом по ID
+
+Только для существующей базы со старой схемой (таблицы users, student_profiles,
+opportunities из предыдущей версии, без alembic_version). Проверьте адрес базы,
+сделайте резервную копию. Вместо команды для пустой базы выполните один раз
+
+```bash
+python -m alembic stamp 0001
+python -m alembic upgrade head
+```
+
+Первая команда отмечает уже существующую схему. Вторая добавляет поля авторизации.
+Старые профили сохраняются, вход по ID закрыт. Владелец сервера может назначить
+логин и пароль старой записи. Замените 7 на ID пользователя из users, а не ID
+профиля. Пароль вводится дважды в терминале.
+
+```bash
+python -m app.manage_user activate kirill --id 7
+```
+
+### Запуск после миграций
+
+```bash
 python -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Wait until PostgreSQL reports that it is accepting connections before starting
-the API. On Windows, activate the virtual environment with
-`.venv\Scripts\Activate.ps1` in PowerShell instead.
+[Проверка API](http://127.0.0.1:8000/health) · [Swagger](http://127.0.0.1:8000/docs).
+Запустите клиент на порту 5173. Для остановки API нажмите Ctrl+C.
+Команда `docker compose down` сохраняет данные в томе PostgreSQL.
 
-The example configuration matches the local Docker Compose database
-(`opportunity_map`). If you use an existing PostgreSQL server, configure
-`DATABASE_URL` in `.env` with its address and credentials. Do not commit `.env`.
+## Авторизация и права
 
-OpenAPI / Swagger UI: <http://127.0.0.1:8000/docs>.
+Регистрация через POST /auth/register создаёт пользователя и профиль в одной
+транзакции. Логин без учёта регистра, 3–32 латинские буквы, цифры или символы
+`_.-`. Пароль длиной 8–128 символов хранится в виде хеша Argon2id.
+POST /auth/login выдаёт JWT на 120 минут (ACCESS_TOKEN_MINUTES в .env).
+Передавайте его как `Authorization: Bearer <access_token>`. В Swagger нажмите
+Authorize и вставьте только значение access_token. GET /auth/me возвращает логин
+и роль. POST /auth/logout отзывает все токены пользователя.
 
-Check the API:
+- Гость видит активные возможности без персональных оценок.
+- Студент редактирует свой профиль через GET и PUT /profile/me и видит свой скоринг.
+- Администратор также может создавать, редактировать и архивировать возможности
+  через POST, PATCH и DELETE, смотреть архив через include_inactive=true.
+
+Новые аккаунты получают роль student. После регистрации выполните в отдельном
+терминале с активным окружением одну из команд и войдите заново.
 
 ```bash
-curl http://127.0.0.1:8000/health
+python -m app.manage_user promote kirill
+# Для возврата обычных прав
+python -m app.manage_user demote kirill
 ```
 
-Expected response: `{"status":"ok"}`.
+Примеры запросов находятся в [docs/api_test.http](docs/api_test.http) и
+[docs/opportunities.http](docs/opportunities.http). Данные активностей демонстрационные.
+Это учебная локальная конфигурация. Для публичного запуска нужны HTTPS, ограничение
+частоты входа и замена демонстрационных реквизитов PostgreSQL.
 
-The application creates missing tables on startup. It does **not** migrate
-existing tables to new schemas. For this version, no database migrations are
-required on a fresh PostgreSQL instance.
-
-## Try the MVP
-
-1. Start the frontend using its [README](https://github.com/kirill1792/opportunity-map-frontend).
-2. Open the frontend sign-in page and create a student profile, or use
-   `POST /dev/auth/register-profile` in Swagger.
-3. Add a sample opportunity with `POST /opportunities` in Swagger.
-   Example requests are in [docs/opportunities.http](docs/opportunities.http).
-   They are sample records; verify dates and source details before using them
-   as current opportunities. Repeating the POST creates another record.
-4. Sign in with your temporary user ID and open an opportunity to see its
-   personalized match result and skill gaps.
-
-A minimal demo opportunity (fictional):
+## Тесты
 
 ```bash
-curl -X POST http://127.0.0.1:8000/opportunities \
-  -H 'Content-Type: application/json' \
-  -d '{
-    "title": "Demo: Data Science Workshop",
-    "description": "Fictional opportunity for testing the recommendation engine.",
-    "source_url": "https://example.com/",
-    "type": "event",
-    "field": "data_science",
-    "format": "online",
-    "level": "beginner",
-    "required_skills": {"python": 2},
-    "nice_to_have_skills": {"sql": 1},
-    "tags": ["data_science"]
-  }'
-```
-
-The example intentionally has no deadline and is not a real event.
-
-## API overview
-
-| Method | Path | Purpose |
-| --- | --- | --- |
-| GET | /health | Health check |
-| POST | /dev/auth/register-profile | Create a test user and profile |
-| POST | /dev/auth/login-by-id | Temporary login |
-| GET, PUT | /profile/me | Read or edit the current profile |
-| GET | /opportunities | Catalog, optionally with personalized scores |
-| GET | /opportunities/{id} | Opportunity and optional personal match |
-| POST | /opportunities | Create an opportunity |
-| PATCH | /opportunities/{id} | Update an opportunity |
-| DELETE | /opportunities/{id} | Deactivate an opportunity |
-
-Personalized requests use the temporary `X-Dev-User-Id` header. The catalog
-accepts `type`, `format`, `level`, `field`, `search`, `offset`, and `limit`
-query parameters. The DELETE endpoint returns 204 without a response body.
-
-**Local development only:** the current dev-ID login is not secure
-authentication, and opportunity mutation endpoints are not access-controlled.
-Do not expose this version publicly or store real sensitive user data.
-
-## Tests
-
-```bash
+python -m pip install -r requirements-test.txt
 python -m unittest discover -s tests -v
 ```
 
-These regression tests cover partial-update validation and recommendation
-categories. They do not require a running database.
-
-To stop the API, press Ctrl+C. To stop PostgreSQL while preserving its data:
+Для интеграционных тестов создайте отдельную пустую базу opportunity_map_test.
+Для стандартного контейнера выполните
 
 ```bash
-docker compose down
+docker compose exec postgres createdb -U opportunity_user opportunity_map_test
+export TEST_DATABASE_URL=postgresql+psycopg://opportunity_user:opportunity_password@localhost:5432/opportunity_map_test
+DATABASE_URL="$TEST_DATABASE_URL" python -m alembic upgrade head
+python -m unittest discover -s tests -v
 ```
 
-Do not use `docker compose down -v` unless you intend to delete the database volume.
+Без TEST_DATABASE_URL тесты PostgreSQL пропускаются. Тестовые транзакции откатываются.

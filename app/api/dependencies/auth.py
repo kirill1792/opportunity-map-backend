@@ -1,38 +1,46 @@
-from fastapi import Depends, Header, HTTPException, status
+import jwt
+from fastapi import Depends, HTTPException, Request
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
+from app.core.security import decode_token
 from app.db.database import get_db
 from app.models.user import User
 
+bearer = HTTPBearer(auto_error=False)
+
+
+def unauthorized():
+    return HTTPException(401, "Please sign in again", headers={"WWW-Authenticate": "Bearer"})
+
 
 def get_optional_current_user(
-    x_dev_user_id: int | None = Header(
-        default=None,
-        alias="X-Dev-User-Id",
-    ),
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
     db: Session = Depends(get_db),
 ) -> User | None:
-    if x_dev_user_id is None:
+    if credentials is None:
+        if "authorization" in request.headers:
+            raise unauthorized()
         return None
-
-    user = db.get(User, x_dev_user_id)
-
-    if user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid dev user",
-        )
-
+    try:
+        claims = decode_token(credentials.credentials)
+        user_id = int(claims["sub"])
+    except (jwt.InvalidTokenError, ValueError, TypeError):
+        raise unauthorized() from None
+    user = db.get(User, user_id)
+    if not user or not user.password_hash or user.token_version != claims["ver"]:
+        raise unauthorized()
     return user
 
 
-def get_current_user(
-    current_user: User | None = Depends(get_optional_current_user),
-) -> User:
-    if current_user is None:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Authentication required",
-        )
+def get_current_user(user: User | None = Depends(get_optional_current_user)) -> User:
+    if user is None:
+        raise unauthorized()
+    return user
 
-    return current_user
+
+def require_admin(user: User = Depends(get_current_user)) -> User:
+    if user.role != "admin":
+        raise HTTPException(403, "Administrator access required")
+    return user

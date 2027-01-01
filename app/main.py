@@ -1,10 +1,9 @@
 from fastapi import FastAPI
-#from app.api.routes.students import router as students_router
-from app.api.routes.dev_auth import router as dev_auth_router
+from app.api.routes.auth import router as auth_router
 from app.api.routes.profile import router as profile_router
 from app.api.routes.opportunities import router as opportunities_router
-from app.db.base import Base
-from app.db.database import engine
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 app = FastAPI(title="Opportunity Map API")
@@ -20,19 +19,18 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-@app.on_event("startup")
-def on_startup():
-    Base.metadata.create_all(bind=engine)
+@app.exception_handler(RequestValidationError)
+async def validation_error(request, exc):
+    # Не возвращаем введённый пароль в теле ответа при ошибке валидации.
+    errors = [{"loc": e["loc"], "msg": e["msg"], "type": e["type"]} for e in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": errors})
+
 
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
 
-#app.include_router(students_router)
-app.include_router(dev_auth_router)
+app.include_router(auth_router)
 app.include_router(profile_router)
 
 app.include_router(opportunities_router)
-
-#cd ~/Projects/opportunity-map/opportunity-map-backend
-# local dev entrypoint: .venv/bin/python -m uvicorn app.main:app --reload

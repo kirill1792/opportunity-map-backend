@@ -1,5 +1,8 @@
+@adminToken = replace_with_admin_access_token
+
 ### Создать opportunity
 POST http://127.0.0.1:8000/opportunities
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -42,6 +45,7 @@ Content-Type: application/json
 
 ### Создать opportunity
 POST http://127.0.0.1:8000/opportunities
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
@@ -77,6 +81,7 @@ Content-Type: application/json
 
 ### Создать opportunity
 POST http://127.0.0.1:8000/opportunities
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
 {
