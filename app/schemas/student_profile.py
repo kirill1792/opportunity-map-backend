@@ -23,7 +23,7 @@ class StudentSkill(BaseModel):
 
 class StudentProfileCreate(BaseModel):
     name: str = Field(min_length=1, max_length=100)
-    university: Optional[str] = Field(default=None, max_length=150)
+    university: Optional[str] = Field(default=None, max_length=100)
     year_of_study: int = Field(ge=1, le=6)
     degree_direction: str = Field(min_length=1, max_length=150)
 

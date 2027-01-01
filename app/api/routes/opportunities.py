@@ -20,7 +20,7 @@ from app.schemas.opportunity import (
 )
 from datetime import datetime, timezone
 
-from app.api.dependencies.auth import get_optional_current_user
+from app.api.dependencies.auth import get_optional_current_user, require_admin
 from app.models.student_profile import StudentProfile
 from app.models.user import User
 from app.services.matching.engine import match_opportunity
@@ -68,6 +68,7 @@ def convert_urls_to_strings(data: dict) -> dict:
 )
 def create_opportunity(
     opportunity_data: OpportunityCreate,
+    admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> Opportunity:
     data = convert_urls_to_strings(
@@ -108,6 +109,9 @@ def get_opportunities(
     current_user: User | None = Depends(get_optional_current_user),
     db: Session = Depends(get_db),
 ) -> list[OpportunityWithMatch]:
+    if include_inactive and (not current_user or current_user.role != "admin"):
+        raise HTTPException(403, "Administrator access required")
+
     statement = select(Opportunity)
 
     if not include_inactive:
@@ -231,6 +235,7 @@ def get_opportunity(
 def update_opportunity(
     opportunity_id: int,
     opportunity_data: OpportunityUpdate,
+    admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> Opportunity:
 
@@ -299,6 +304,7 @@ def update_opportunity(
 )
 def delete_opportunity(
     opportunity_id: int,
+    admin: User = Depends(require_admin),
     db: Session = Depends(get_db),
 ) -> None:
     opportunity = get_opportunity_or_404(
