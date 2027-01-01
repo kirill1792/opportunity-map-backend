@@ -59,7 +59,7 @@ class OpportunityBase(BaseModel):
     estimated_effort: int | None = Field(
         default=None,
         ge=0,
-        description="Ожидаемая нагрузка в часах в неделю",
+        description="Estimated workload in hours per week",
     )
 
     eligibility: str | None = None
@@ -85,7 +85,7 @@ class OpportunityBase(BaseModel):
             and self.end_date < self.start_date
         ):
             raise ValueError(
-                "end_date не может быть раньше start_date"
+                "end_date cannot be earlier than start_date"
             )
 
         return self
@@ -164,6 +164,19 @@ class OpportunityUpdate(BaseModel):
     is_active: bool | None = None
 
     image_url: HttpUrl | None = None
+
+    @field_validator(
+        "title", "source_url", "type", "field", "level", "format",
+        "required_skills", "nice_to_have_skills", "tags", "is_active",
+        mode="before",
+    )
+    @classmethod
+    def reject_explicit_null(cls, value):
+        # Omitted fields keep their defaults and are excluded by exclude_unset.
+        # Explicit null is invalid for required fields in a partial update.
+        if value is None:
+            raise ValueError("This field cannot be null")
+        return value
 
     @field_validator("field")
     @classmethod

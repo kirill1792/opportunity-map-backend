@@ -67,6 +67,7 @@ def match_opportunity(
         total_score,
         eligibility_status=eligibility_status,
         is_expired=deadline_result.is_expired,
+        has_missing_required_skills=bool(skill_result.missing_skills),
     )
     explanations = generate_explanations(
         profile=profile,
@@ -130,6 +131,7 @@ def determine_match_category(
     *,
     eligibility_status: EligibilityStatus,
     is_expired: bool,
+    has_missing_required_skills: bool = False,
 ) -> MatchCategory:
     if (
         eligibility_status == EligibilityStatus.INELIGIBLE
@@ -137,7 +139,7 @@ def determine_match_category(
     ):
         return MatchCategory.NOT_RECOMMENDED
 
-    if total_score >= 80:
+    if total_score >= 80 and not has_missing_required_skills:
         return MatchCategory.READY_NOW
     if total_score >= 65:
         return MatchCategory.ALMOST_READY

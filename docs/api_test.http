@@ -22,7 +22,7 @@ Content-Type: application/json
       "level": "beginner"
     }
   ],
-  "preferred_formats": ["internship", "hackathon"],
+  "preferred_formats": ["online", "hybrid"],
   "available_hours_per_week": 8,
   "goals": ["find_internship", "build_portfolio"],
   "experience_level": "beginner",

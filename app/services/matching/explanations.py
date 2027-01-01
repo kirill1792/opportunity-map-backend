@@ -67,14 +67,14 @@ def _generate_reasons(
 
     if opportunity_field in interests:
         reasons.append(
-            f"Совпадает с вашим интересом: {_label(opportunity_field)}"
+            f"Matches your interest: {_label(opportunity_field)}"
         )
     else:
         matching_interests = sorted(interests & tags)
 
         if matching_interests:
             reasons.append(
-                "Совпадает с вашими интересами "
+                "Matches your interests: "
                 f"{_join_labels(matching_interests[:3])}"
             )
 
@@ -86,7 +86,7 @@ def _generate_reasons(
 
     if required_matches:
         reasons.append(
-            f"Ваш навык: {_join_labels(required_matches[:3])} удовлетворяет требованиям "
+            f"Meets skill requirements: {_join_labels(required_matches[:3])}"
         )
 
     format_score = scores.get("format")
@@ -94,25 +94,25 @@ def _generate_reasons(
     if format_score == 100:
         opportunity_format = _normalise_value(opportunity.format)
         reasons.append(
-            f"{_label(opportunity_format)} - этот формат подходит вам"
+            f"{_label(opportunity_format)} matches your preferred format"
         )
     elif format_score is not None and format_score >= 70:
-        reasons.append("Этот формат соответствует вашим предпочтениям.")
+        reasons.append("This format is compatible with your preferences.")
 
     level_score = scores.get("level")
 
     if level_score is not None and level_score >= 85:
-        reasons.append("Сложность соответствует вашему текущему уровню опыта")
+        reasons.append("The difficulty matches your current experience level")
 
     goal_score = scores.get("goal")
 
     if goal_score is not None and goal_score >= 70:
-        reasons.append("Удовлетворяет вашим целям")
+        reasons.append("Matches your goals")
 
     effort_score = scores.get("effort")
 
     if effort_score is not None and effort_score >= 80:
-        reasons.append("Нагрузка допустима в рамках вашего доступного времени")
+        reasons.append("The workload fits your available time")
 
     return reasons[:5]
 
@@ -128,7 +128,7 @@ def _generate_warnings(
     warnings: list[str] = []
 
     if deadline_result.is_expired:
-        warnings.append("Дедлайн уже прошел")
+        warnings.append("The application deadline has passed")
     elif deadline_result.is_urgent:
         warnings.append(_deadline_warning(deadline_result.days_left))
 
@@ -137,29 +137,29 @@ def _generate_warnings(
         and opportunity.eligibility
     ):
         warnings.append(
-            "Ознакомьтесь с требованиями, прежде чем подавать заявку."
+            "Review the eligibility requirements before applying."
         )
 
     if skill_result.missing_skills:
         gaps = [
             f"{_label(skill.skill)} "
-            f"(ваш: {skill.current_level}, нужно: {skill.required_level})"
+            f"(current: {skill.current_level}, required: {skill.required_level})"
             for skill in skill_result.missing_skills[:3]
         ]
-        warnings.append(f"Нехватка обязательных навыков: {', '.join(gaps)}")
+        warnings.append(f"Missing required skills: {', '.join(gaps)}")
 
     level_score = scores.get("level")
 
     if level_score is not None and level_score <= 25:
         warnings.append(
-            "Требования возможности существенно выше вашего текущего уровня"
+            "The opportunity requires significantly more experience"
         )
 
     effort_score = scores.get("effort")
 
     if effort_score is not None and effort_score < 60:
         warnings.append(
-            "Объем работы превышает имеющееся у вас время"
+            "The workload exceeds your available time"
         )
 
     return warnings[:5]
@@ -177,28 +177,28 @@ def _generate_next_steps(
 
         if missing_skill.current_level == 0:
             next_steps.append(
-                f"Освоить {skill_label} на уровне "
+                f"Learn {skill_label} to level "
                 f"{missing_skill.required_level}"
             )
         else:
             next_steps.append(
-                f"Подтянуть {skill_label} от уровня "
-                f"{missing_skill.current_level} до "
+                f"Improve {skill_label} from level "
+                f"{missing_skill.current_level} to "
                 f"{missing_skill.required_level}"
             )
 
     if deadline_result.is_expired:
         next_steps.append(
-            "Проверьте официальную страницу на предмет продления срока подачи заявок "
-            "или информации о следующем наборе."
+            "Check the official page for an extended application deadline "
+            "or information about the next intake."
         )
     elif deadline_result.is_urgent:
         next_steps.append(
-            "Ознакомьтесь с требованиями и подайте заявку как можно скорее"
+            "Review the requirements and apply as soon as possible"
         )
     else:
         next_steps.append(
-            "Откройте официальную страницу и ознакомьтесь с требованиями к заявке"
+            "Open the official page and review the application requirements"
         )
 
     if (
@@ -207,8 +207,8 @@ def _generate_next_steps(
     ):
         nice_skill = skill_result.nice_missing_skills[0]
         next_steps.append(
-            f"По возможности прокачайте {_label(nice_skill.skill)}, чтобы "
-            "ваш уровень готовности"
+            f"If possible, improve {_label(nice_skill.skill)} to "
+            "strengthen your application"
         )
 
     return next_steps[:4]
@@ -216,11 +216,11 @@ def _generate_next_steps(
 
 def _deadline_warning(days_left: int | None) -> str:
     if days_left == 0:
-        return "Дедлайн - сегодня"
+        return "Deadline is today"
     if days_left == 1:
-        return "До дедлайна - 1 день"
+        return "1 day until the deadline"
 
-    return f"Дней до дедлайна: {days_left}"
+    return f"Days until the deadline: {days_left}"
 
 
 def _normalised_values(values: list[Any]) -> set[str]:
@@ -244,7 +244,7 @@ def _normalise_value(value: Any) -> str | None:
 
 def _label(value: str | None) -> str:
     if value is None:
-        return "Возможность"
+        return "Opportunity"
 
     return value.replace("_", " ").title()
 
@@ -255,6 +255,6 @@ def _join_labels(values: list[str]) -> str:
     if len(labels) <= 1:
         return "".join(labels)
     if len(labels) == 2:
-        return f"{labels[0]} и {labels[1]}"
+        return f"{labels[0]} and {labels[1]}"
 
-    return f"{', '.join(labels[:-1])}, и {labels[-1]}"
+    return f"{', '.join(labels[:-1])}, and {labels[-1]}"
