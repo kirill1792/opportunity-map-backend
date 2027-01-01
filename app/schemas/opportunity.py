@@ -165,6 +165,19 @@ class OpportunityUpdate(BaseModel):
 
     image_url: HttpUrl | None = None
 
+    @field_validator(
+        "title", "source_url", "type", "field", "level", "format",
+        "required_skills", "nice_to_have_skills", "tags", "is_active",
+        mode="before",
+    )
+    @classmethod
+    def reject_explicit_null(cls, value):
+        # Omitted fields keep their defaults and are excluded by exclude_unset.
+        # Explicit null is invalid for required fields in a partial update.
+        if value is None:
+            raise ValueError("This field cannot be null")
+        return value
+
     @field_validator("field")
     @classmethod
     def validate_field(cls, value: str | None) -> str | None:
